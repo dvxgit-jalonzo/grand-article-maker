@@ -13,7 +13,7 @@ let current;
 let failed = 0;
 let wantsPlay = false; // what the user asked for
 let playing = false; // what is really happening
-let onHold = false; // the tab is hidden, or the picture editor covers the video
+let onHold = false; // the picture editor covers the video
 
 const isOff = () => {
     try {
@@ -206,16 +206,22 @@ $('video-close').addEventListener('click', () => {
     closeVideo();
 });
 
-/** Waits while the tab is hidden, or while the picture editor covers the video. */
+/** Waits while the picture editor covers the video. */
 function checkHold() {
-    const hold = document.hidden || Boolean(current?.youtube && $('editor').open);
+    const hold = Boolean(current?.youtube && $('editor').open);
     if (hold === onHold) return;
     if (hold) wantsPlay &&= playing || !video;
     onHold = hold;
     if (hold) halt();
     else if (wantsPlay) play();
 }
-document.addEventListener('visibilitychange', checkHold);
+
+// The music goes on in another tab. Phones may stop it themselves; then it continues on return.
+let playedBeforeHiding = false;
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) playedBeforeHiding = playing;
+    else if (playedBeforeHiding && wantsPlay && !playing && !onHold) play();
+});
 new MutationObserver(checkHold).observe($('editor'), { attributeFilter: ['open'] });
 
 function firstTap(e) {
