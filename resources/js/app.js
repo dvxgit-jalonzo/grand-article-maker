@@ -5,6 +5,7 @@ import '@fontsource/jost/400.css';
 import '@fontsource/jost/500.css';
 import '@fontsource/jost/600.css';
 import '@fontsource/noto-serif/400.css';
+import './music';
 import { drawCover, drawPage, HEIGHT, loadFonts, WIDTH } from './page';
 import { loadPhoto, loadText, savePhoto, saveText } from './draft';
 import { bestSplit, clampSplit, moveView } from './view';

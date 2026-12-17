@@ -67,6 +67,12 @@ journalctl --user -u rp-journal-tunnel-watchdog
 
 The service file expects the project in `~/Projects/rp-journal`.
 
+## Music
+
+Put songs in `live-music/`; they appear without a new build. `youtube.txt` there holds one YouTube link on each
+line, with an optional title after a `|`. Audio files (MP3, M4A, OGG) play too: use only ones you may publish.
+The folder is not in git, and without songs the player stays hidden.
+
 ## Where things are
 
 - `resources/js/page.js`: the newspaper template, drawn on a canvas

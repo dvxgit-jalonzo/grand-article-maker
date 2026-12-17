@@ -11,3 +11,5 @@ storage/framework/views/*
 storage/framework/cache/data/*
 bootstrap/cache/*.php
 tests
+public/music
+live-music

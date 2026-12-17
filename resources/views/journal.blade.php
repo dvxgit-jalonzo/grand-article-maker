@@ -26,7 +26,20 @@
             @endforeach
         </ol>
     </nav>
-    <button type="button" id="new" class="inline-flex min-h-11 cursor-pointer items-center justify-self-end rounded-full border border-white/60 bg-[#14233b]/60 px-4 font-semibold text-white hover:bg-[#14233b] focus-visible:outline-3 focus-visible:outline-white">New article</button>
+    <div class="flex items-center gap-2 justify-self-end">
+        <div id="music" hidden class="flex items-center rounded-full border border-white/60 bg-[#14233b]/60 text-white">
+            <button type="button" id="music-toggle" class="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-2.5 font-semibold hover:bg-[#14233b] focus-visible:outline-3 focus-visible:outline-white">
+                <svg class="off size-5 flex-none" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6 3.5v13l11-6.5z"/></svg>
+                <svg class="on size-5 flex-none" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 3.5h3.5v13H5zM11.5 3.5H15v13h-3.5z"/></svg>
+                <span class="off pr-1 text-[15px] xl:hidden">Music</span>
+                <span id="music-title" class="max-w-40 truncate text-[15px] max-xl:hidden"></span>
+            </button>
+            <button type="button" id="music-next" aria-label="Next song" class="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-[#14233b] focus-visible:outline-3 focus-visible:outline-white">
+                <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 3.5v13l9-6.5zM14 3.5h2.5v13H14z"/></svg>
+            </button>
+        </div>
+        <button type="button" id="new" class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-white/60 bg-[#14233b]/60 px-4 font-semibold text-white hover:bg-[#14233b] focus-visible:outline-3 focus-visible:outline-white" aria-label="New article">New<span class="whitespace-pre max-sm:hidden"> article</span></button>
+    </div>
 </header>
 
 <main class="w-full flex-1 rounded-t-3xl bg-white px-4 py-7 sm:px-8 lg:overflow-y-auto lg:py-8">
@@ -170,6 +183,16 @@
 </div>
 
 <p id="message" role="status" class="pointer-events-none fixed inset-x-4 bottom-24 z-20 mx-auto w-fit max-w-md lg:right-auto lg:bottom-32 lg:left-14 lg:mx-0 rounded-xl bg-ink px-5 py-3 text-center font-medium text-white opacity-0 shadow-lg transition-opacity motion-reduce:transition-none"></p>
+
+<section id="video-box" hidden aria-label="Music video" class="overflow-hidden rounded-2xl bg-[#14171f] text-white ring-1 ring-white/30 lg:fixed lg:right-6 lg:bottom-6 lg:z-10 lg:w-64 lg:shadow-2xl">
+    <div class="flex items-center gap-1 pl-3">
+        <p id="video-name" class="min-w-0 flex-1 truncate text-[15px] font-medium"></p>
+        <button type="button" id="video-close" aria-label="Close the video and stop the music" class="grid size-11 flex-none cursor-pointer place-items-center rounded-full hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-white">
+            <svg class="size-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+        </button>
+    </div>
+    <div class="h-[200px]"><div id="video"></div></div>
+</section>
 
 <dialog id="editor" aria-label="Edit pictures" class="m-0 flex-col bg-[#14171f] p-0 text-white">
     <div class="flex items-center justify-between gap-3 px-3 pt-[max(.5rem,env(safe-area-inset-top))] pb-2 sm:px-6">
