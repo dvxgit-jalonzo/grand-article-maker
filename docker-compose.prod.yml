@@ -15,11 +15,12 @@ services:
     restart: unless-stopped
     ports: ["127.0.0.1:${WEB_PORT:-8095}:80"]
     depends_on: [app]
+    networks: [default, tunnel-second]
 
   # Cloudflare Tunnel. Route in the Cloudflare dashboard: http://web:80.
   # Starts only with --profile tunnel. The file holds one line: TUNNEL_TOKEN=...
   # http2 (TCP) also works on networks that drop UDP.
-  tunnel:
+  tunnel: &tunnel
     image: cloudflare/cloudflared:2026.12.0
     profiles: [tunnel]
     restart: unless-stopped
@@ -28,3 +29,16 @@ services:
       - path: ${HOME}/.config/rp-journal/tunnel.env
         required: false
     depends_on: [web]
+
+  # The same tunnel over a second internet line, so the site stays up when one line drops. The server
+  # needs a routing rule that sends this subnet out of that line; without it both use the same line.
+  tunnel-second:
+    <<: *tunnel
+    networks: [tunnel-second]
+
+networks:
+  default: {}
+  tunnel-second:
+    ipam:
+      config:
+        - subnet: 172.31.101.0/24

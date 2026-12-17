@@ -1,0 +1,8 @@
+[Unit]
+Description=RP Journal: keep the tunnel on a working internet line
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/rp-journal/watchdog.env
+ExecStart=%h/Projects/rp-journal/deploy/tunnel-watchdog.sh
+TimeoutStartSec=90

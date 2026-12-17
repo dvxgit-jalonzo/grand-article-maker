@@ -52,6 +52,21 @@ a tunnel, add the subdomain with the service `http://web:80`, and put the token 
 docker compose -f docker-compose.prod.yml --profile tunnel up -d
 ```
 
+## Two internet lines (optional)
+
+`tunnel` uses the server's default line. `tunnel-second` runs in its own Docker subnet, 172.31.101.0/24; add a
+routing rule on the server that sends that subnet out of the second line. The watchdog stops a connector
+while its line is down, so visitors go to the other one:
+
+```sh
+echo 'TUNNEL_LINES="tunnel=eth0 tunnel-second=wlan0"' > ~/.config/rp-journal/watchdog.env   # your devices
+cp deploy/rp-journal-tunnel-watchdog.* ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now rp-journal-tunnel-watchdog.timer
+journalctl --user -u rp-journal-tunnel-watchdog
+```
+
+The service file expects the project in `~/Projects/rp-journal`.
+
 ## Where things are
 
 - `resources/js/page.js`: the newspaper template, drawn on a canvas
