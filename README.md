@@ -1,0 +1,60 @@
+# RP Journal
+
+Makes a one-page RP Grand City newspaper image and its caption from two game screenshots.
+Laravel serves the page; everything else runs in the user's browser. There is no database, no
+login and no AI key: the user copies a prompt to a free AI and pastes the reply back.
+
+## Run it on this PC
+
+```sh
+npm install && npm run build        # on the host; again after every CSS or JS change
+docker compose up -d --build
+docker compose exec app composer install
+cp .env.example .env && docker compose exec app php artisan key:generate   # first time only
+```
+
+Open http://localhost:8094
+
+## Tests
+
+```sh
+npm test
+docker compose exec app php artisan test
+```
+
+## Publish
+
+The production images hold all the code, so the server needs only Docker, this folder and a
+`.env.production` file (never commit it):
+
+```
+APP_NAME="RP Journal"
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=            # docker compose exec app php artisan key:generate --show
+APP_URL=https://your-domain
+LOG_CHANNEL=stderr
+SESSION_DRIVER=array
+CACHE_STORE=file
+```
+
+```sh
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+It listens on 127.0.0.1:8095 (change with `WEB_PORT`). Run the command again after every change.
+
+https comes from a Cloudflare Tunnel (sharing on phones needs https). In the Cloudflare dashboard make
+a tunnel, add the subdomain with the service `http://web:80`, and put the token in
+`~/.config/rp-journal/tunnel.env` as `TUNNEL_TOKEN=...`. Then:
+
+```sh
+docker compose -f docker-compose.prod.yml --profile tunnel up -d
+```
+
+## Where things are
+
+- `resources/js/page.js`: the newspaper template, drawn on a canvas
+- `resources/js/text.js`: the AI prompt, reading the reply, the caption
+- `resources/js/draft.js`: keeps the unfinished article in the browser
+- `resources/views/journal.blade.php`: the page itself

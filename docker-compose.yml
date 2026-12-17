@@ -1,0 +1,20 @@
+# Local development: http://localhost:8094
+name: rp-journal
+
+services:
+  app:
+    image: rp-journal-php
+    build: { context: ., target: dev }
+    restart: unless-stopped
+    user: "1000:1000"
+    environment: { HOME: /tmp, TZ: Asia/Manila }
+    volumes: [".:/var/www/app"]
+
+  web:
+    image: nginx:1.31.8-alpine
+    restart: unless-stopped
+    volumes:
+      - ./docker/nginx/site.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./public:/var/www/app/public:ro
+    ports: ["127.0.0.1:8094:80"]
+    depends_on: [app]

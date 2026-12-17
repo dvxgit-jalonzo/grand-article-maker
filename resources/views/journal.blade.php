@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RP Journal</title>
+    <meta name="description" content="Turn two game screenshots into a finished newspaper page with its caption.">
+    <meta name="theme-color" content="#14304f">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body data-step="1" class="relative flex min-h-dvh flex-col font-sans text-base text-ink lg:grid lg:h-dvh lg:grid-cols-[minmax(440px,540px)_minmax(0,1fr)] lg:px-6 lg:pb-6 lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:overflow-hidden">
+<header class="grid grid-cols-[1fr_auto] items-center gap-x-4 px-4 pt-2 pb-9 text-white sm:px-8 lg:col-span-2 lg:grid-cols-[1fr_auto_1fr] lg:px-2 lg:py-3">
+    <h1 class="pt-1 font-title text-[28px] leading-none font-extrabold tracking-tight">RP Journal</h1>
+    <nav aria-label="Steps" class="order-last col-span-2 lg:order-none lg:col-span-1">
+        <ol class="flex justify-between rounded-full bg-[#14233b]/80 p-1 lg:gap-1">
+            @foreach ([1 => 'Pictures', 'Story', 'Details', 'Finish'] as $n => $name)
+                <li>
+                    <button type="button" data-go="{{ $n }}" class="flex min-h-11 cursor-pointer items-center gap-1 rounded-full pr-2 pl-1.5 text-[15px] max-[389px]:pr-1.5 max-[389px]:pl-1 max-[389px]:text-[13px] font-semibold text-white focus-visible:outline-3 focus-visible:outline-white sm:gap-2 sm:pr-4 sm:pl-2.5 sm:text-base">
+                        <span class="dot"><span class="num">{{ $n }}</span><svg class="tick size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 5"/></svg></span>
+                        {{ $name }}
+                    </button>
+                </li>
+            @endforeach
+        </ol>
+    </nav>
+    <button type="button" id="new" class="inline-flex min-h-11 cursor-pointer items-center justify-self-end rounded-full border border-white/60 bg-[#14233b]/60 px-4 font-semibold text-white hover:bg-[#14233b] focus-visible:outline-3 focus-visible:outline-white">New article</button>
+</header>
+
+<main class="w-full flex-1 rounded-t-3xl bg-white px-4 py-7 sm:px-8 lg:overflow-y-auto lg:py-8">
+    <form class="mx-auto max-w-xl">
+        <section data-panel="1">
+            <h2 tabindex="-1" class="step-title">Add your pictures</h2>
+            <p class="step-intro">Choose two screenshots. You can pick both at once.</p>
+            <div class="mt-6 grid grid-cols-2 items-start gap-3 sm:gap-4">
+                @foreach ([1 => 'Top picture', 2 => 'Bottom picture'] as $slot => $name)
+                    <div id="photo-{{ $slot }}" class="rounded-2xl">
+                        <input type="file" id="file-{{ $slot }}" accept="image/*" multiple hidden>
+                        @foreach (['zoom' => 1, 'x' => .5, 'y' => .5] as $key => $value)
+                            <input type="hidden" id="{{ $key }}-{{ $slot }}" value="{{ $value }}">
+                        @endforeach
+                        <button type="button" data-add data-empty class="flex min-h-52 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-[#8d95a8] bg-mist p-3 text-center hover:border-press hover:bg-white focus-visible:outline-3 focus-visible:outline-press">
+                            <svg class="size-10 text-press" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="32" height="25" rx="4"/><circle cx="13" cy="16.5" r="2.5"/><path d="m5 29 9-8 6 5 7-8 9 9"/></svg>
+                            <span class="text-lg font-semibold">{{ $name }}</span>
+                            <span class="text-soft">Tap to choose<span class="max-lg:hidden">, or drop it here</span></span>
+                        </button>
+                        <div data-view hidden>
+                            <h3 class="mb-1.5 font-semibold">{{ $name }}</h3>
+                            <button type="button" data-edit aria-label="Edit {{ strtolower($name) }}" class="block w-full cursor-pointer overflow-hidden rounded-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-press">
+                                <canvas class="block h-auto w-full" width="600" height="400"></canvas>
+                            </button>
+                            <div class="flex flex-wrap gap-x-2">
+                                <button type="button" data-add class="btn-text">Change</button>
+                                <button type="button" data-remove class="btn-text">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <input type="hidden" id="split" value="0.5">
+            <button type="button" id="edit" hidden class="btn-line mt-4 w-full border-ink!">Edit size and position</button>
+            <button type="button" id="swap" hidden class="btn-line mt-3 w-full">Swap top and bottom</button>
+        </section>
+
+        <section data-panel="2">
+            <h2 tabindex="-1" class="step-title">Write the story</h2>
+            <p class="step-intro">Let a free AI write it, or type it yourself.</p>
+            <div role="group" aria-label="Who writes the story" class="mt-5 grid grid-cols-2 gap-1 rounded-2xl bg-paper p-1">
+                @foreach (['ai' => 'AI writes it', 'self' => 'I write it'] as $mode => $name)
+                    <button type="button" data-mode="{{ $mode }}" class="min-h-12 cursor-pointer rounded-xl text-[17px] font-semibold text-soft hover:text-ink focus-visible:outline-3 focus-visible:outline-press aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-sm">{{ $name }}</button>
+                @endforeach
+            </div>
+
+            <div id="ai" class="mt-5 space-y-4">
+                <div class="card">
+                    <label for="details" class="label text-lg">What happened?</label>
+                    <p class="text-soft">A sentence or two is enough. Taglish is fine.</p>
+                    <textarea id="details" rows="3" class="field" placeholder="Nag meet up ang mga residents dala ang pickup trucks nila"></textarea>
+                </div>
+                <div class="card">
+                    <h3 class="text-lg font-semibold">Ask the AI</h3>
+                    <p class="text-soft">These buttons copy the prompt and open the AI. Paste it there, attach your screenshots, and send.</p>
+                    <div class="mt-3 grid grid-cols-2 gap-3">
+                        <a data-ai href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" class="btn-main">Open ChatGPT</a>
+                        <a data-ai href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="btn-main">Open Gemini</a>
+                    </div>
+                    <button type="button" id="copy-prompt" class="btn-text mt-1 -ml-2">Copy prompt only</button>
+                </div>
+                <div class="card">
+                    <label for="reply" class="label text-lg">Bring back the reply</label>
+                    <p class="text-soft">Copy the AI's whole answer and paste it here. The article fills in by itself.</p>
+                    <textarea id="reply" rows="3" class="field" placeholder="Paste the AI reply here"></textarea>
+                    <button type="button" id="paste-reply" class="btn-line mt-3 w-full">Paste reply</button>
+                </div>
+            </div>
+
+            <div id="written" class="mt-7">
+                <h3 id="written-title" tabindex="-1" class="mb-4 border-t border-line pt-6 text-lg font-semibold outline-none">Read it, then change a few lines to your own words</h3>
+                <label for="headline" class="label">Headline</label>
+                <input type="text" id="headline" maxlength="90" autocomplete="off" class="field uppercase placeholder:normal-case" placeholder="3 to 8 words">
+                <label for="body" class="label mt-5">Article</label>
+                <p class="text-soft">Leave an empty line between paragraphs.</p>
+                <textarea id="body" rows="12" class="field"></textarea>
+                <p id="count" class="mt-1.5 text-soft"></p>
+                <p id="too-long" role="status" hidden class="mt-2 rounded-xl bg-press px-4 py-3 font-semibold text-white">The article is too long for the page. Shorten it.</p>
+            </div>
+        </section>
+
+        <section data-panel="3">
+            <h2 tabindex="-1" class="step-title">Add the details</h2>
+            <p class="step-intro">Your names are remembered for the next article.</p>
+            <div class="mt-6 grid gap-5 sm:grid-cols-2">
+                <label for="number" class="label">Publication number
+                    <input type="text" id="number" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="206" class="field">
+                </label>
+                <label for="date" class="label">Date
+                    <input type="date" id="date" class="field">
+                </label>
+                <label for="article-by" class="label">Article by
+                    <input type="text" id="article-by" maxlength="60" class="field">
+                </label>
+                <label for="photo-by" class="label">Photo by
+                    <input type="text" id="photo-by" maxlength="60" class="field">
+                </label>
+            </div>
+            <button type="button" id="same-name" class="btn-text mt-1 -ml-2">Use the same name for both</button>
+        </section>
+
+        <section data-panel="4">
+            <h2 id="finish-title" tabindex="-1" class="step-title">Your page is ready</h2>
+            <p class="step-intro">Download the image, copy the caption, then post them together.</p>
+            <div id="missing" hidden class="mt-4 rounded-2xl bg-paper p-4">
+                <p class="font-semibold">Still to fix</p>
+                <ul id="missing-list" class="mt-1"></ul>
+            </div>
+            <button type="button" id="share" hidden class="btn-line mt-5 w-full">Share image</button>
+            <div class="mt-8 flex items-center justify-between gap-3">
+                <h3 class="text-lg font-semibold">Caption</h3>
+                <button type="button" id="copy-caption" class="btn-line">Copy caption</button>
+            </div>
+            <p id="caption" class="mt-3 max-h-80 overflow-y-auto rounded-2xl bg-mist p-4 wrap-anywhere whitespace-pre-wrap"></p>
+        </section>
+    </form>
+    <footer class="mx-auto mt-10 max-w-xl">
+        <a href="https://jnasystems.online/" target="_blank" rel="noopener" class="credit group block overflow-hidden rounded-2xl px-5 pt-5 pb-12 text-white transition-shadow hover:shadow-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-press sm:px-6">
+            <span class="block text-[15px] font-medium text-white/90">Developed by:</span>
+            <span class="mt-1.5 block font-title text-[clamp(1.6rem,7.6vw,2.25rem)] leading-none font-extrabold tracking-tight text-[#ffd68a] decoration-2 underline-offset-4 group-hover:underline">Jhun Norman Alonzo</span>
+            <span class="mt-1 block text-[17px] font-semibold">Senior Full-stack Engineer</span>
+            <span class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#14233b] px-3 py-1 text-[15px] font-medium ring-1 ring-white/50">jnasystems.online
+                <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg>
+            </span>
+        </a>
+    </footer>
+</main>
+
+<section aria-label="Finished page" id="result" class="flex flex-1 flex-col items-center justify-center px-4 pb-6 sm:px-8 lg:col-start-2 lg:p-0 lg:pl-6 lg:row-span-2 lg:row-start-2 lg:min-h-0">
+    <canvas id="page" width="1414" height="2000" role="img" aria-label="Preview of the newspaper page"
+            class="block h-auto w-full max-w-2xl cursor-pointer rounded-sm shadow-[0_16px_40px_rgb(0_0_0/.4)] lg:max-h-full lg:w-auto lg:max-w-full"></canvas>
+</section>
+
+<div class="sticky bottom-0 z-10 flex gap-3 border-t border-line bg-white px-4 py-3 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:px-8 lg:static lg:col-start-1 lg:row-start-3 lg:rounded-b-3xl">
+    <button type="button" id="back" class="btn-line">Back</button>
+    <button type="button" id="preview" class="btn-line flex-1 lg:hidden" aria-pressed="false">Preview</button>
+    <button type="button" id="next" class="btn-main flex-1 gap-0!">Next<span class="whitespace-pre max-lg:hidden">: <span id="next-name"></span></span></button>
+    <button type="button" id="download" hidden class="btn-main flex-1">Download image</button>
+</div>
+
+<p id="message" role="status" class="pointer-events-none fixed inset-x-4 bottom-24 z-20 mx-auto w-fit max-w-md lg:right-auto lg:bottom-32 lg:left-14 lg:mx-0 rounded-xl bg-ink px-5 py-3 text-center font-medium text-white opacity-0 shadow-lg transition-opacity motion-reduce:transition-none"></p>
+
+<dialog id="editor" aria-label="Edit pictures" class="m-0 flex-col bg-[#14171f] p-0 text-white">
+    <div class="flex items-center justify-between gap-3 px-3 pt-[max(.5rem,env(safe-area-inset-top))] pb-2 sm:px-6">
+        <button type="button" id="editor-cancel" class="btn text-white hover:bg-white/10 focus-visible:outline-white">Cancel</button>
+        <h2 autofocus tabindex="-1" class="text-lg font-semibold outline-none">Edit pictures</h2>
+        <button type="button" id="editor-done" class="btn bg-white text-ink hover:bg-paper focus-visible:outline-white">Done</button>
+    </div>
+    <div id="stage-area" class="grid min-h-0 flex-1 place-items-center px-4">
+        <div id="stage" class="relative flex flex-col justify-between">
+            @foreach ([1 => 'Top picture', 2 => 'Bottom picture'] as $slot => $name)
+                <canvas data-slot="{{ $slot }}" width="1000" height="600" tabindex="0" role="img" aria-label="{{ $name }}. Arrow keys move it, plus and minus zoom." class="block h-auto w-full focus-visible:outline-3 focus-visible:outline-white"></canvas>
+            @endforeach
+            <div id="divider" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Height of the top picture" aria-valuemin="25" aria-valuemax="75" class="absolute inset-x-0 grid h-12 -translate-y-1/2 place-items-center focus-visible:outline-3 focus-visible:outline-white">
+                <span class="grid h-9 w-20 place-items-center rounded-full bg-press shadow-lg ring-2 ring-white">
+                    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="flex items-center justify-between gap-4 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:justify-center sm:px-6">
+        <p class="text-[15px] leading-snug text-white/85">Drag a picture to move it. <span class="pointer-coarse:hidden">Scroll to zoom.</span><span class="hidden pointer-coarse:inline">Two fingers to zoom.</span> <span id="divider-hint">Pull the red handle to resize.</span></p>
+        <button type="button" id="auto-fit" class="btn flex-none border border-white/60 text-white hover:bg-white/10 focus-visible:outline-white">Auto fit</button>
+    </div>
+</dialog>
+
+<dialog id="confirm-new" class="m-auto w-[min(92vw,26rem)] rounded-2xl p-6 text-ink backdrop:bg-black/60">
+    <form method="dialog">
+        <h2 class="font-title text-2xl leading-none font-bold">Start a new article?</h2>
+        <p class="mt-3 text-[17px]">This clears the pictures and text. The names stay.</p>
+        <div class="mt-5 flex justify-end gap-3">
+            <button value="no" class="btn-line">Cancel</button>
+            <button value="yes" class="btn-main">Start new</button>
+        </div>
+    </form>
+</dialog>
+</body>
+</html>

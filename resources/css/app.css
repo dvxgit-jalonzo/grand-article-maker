@@ -1,0 +1,80 @@
+@import 'tailwindcss';
+
+@theme {
+    --font-sans: 'Jost', 'Arimo', Arial, sans-serif;
+    --font-title: 'League Spartan Variable', 'Arimo', sans-serif;
+    --color-ink: #1d212b;
+    --color-soft: #596072;
+    --color-line: #cfd5e2;
+    --color-paper: #e4e8f3;
+    --color-mist: #f3f5fa;
+    --color-desk: #262b38;
+    --color-press: #c4122f;
+    --color-press-deep: #9c0c24;
+    --color-done: #1c7a4a;
+}
+
+@utility btn {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2 text-[17px] font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-press disabled:cursor-default disabled:opacity-45;
+}
+
+@layer base {
+    /* The city at sunset. On a phone only a strip of it shows, above the white sheet. */
+    body { background: #14304f; }
+    body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: url('../images/city.svg') center bottom / cover no-repeat; }
+}
+
+@layer components {
+    .card { @apply rounded-2xl border border-line bg-white p-4 sm:p-5; }
+    .btn-main { @apply btn bg-press text-white shadow-[0_4px_0_var(--color-press-deep)] hover:bg-[#d41a38] active:translate-y-[3px] active:shadow-[0_1px_0_var(--color-press-deep)]; }
+    .btn-line { @apply btn border border-line bg-white text-ink hover:bg-mist; }
+    .btn-text { @apply inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 font-medium text-soft underline underline-offset-4 hover:text-ink focus-visible:outline-3 focus-visible:outline-press; }
+    .field { @apply mt-1.5 block w-full min-w-0 rounded-xl border border-[#8d95a8] bg-white px-3.5 py-3 text-[17px] font-normal text-ink placeholder:text-[#6d7588] focus-visible:border-press focus-visible:outline-2 focus-visible:outline-press; }
+    .label { @apply block font-semibold; }
+    .step-title { @apply font-title text-[34px] leading-none font-bold tracking-tight outline-none; }
+    .step-intro { @apply mt-2 text-[17px] text-soft; }
+}
+
+/* One step shows at a time. On a phone the page preview takes the place of the form:
+   when asked for, and above the buttons on the last step. */
+[data-panel] { display: none; }
+body[data-step='1'] [data-panel='1'],
+body[data-step='2'] [data-panel='2'],
+body[data-step='3'] [data-panel='3'],
+body[data-step='4'] [data-panel='4'] { display: block; }
+
+@media (width < 64rem) {
+    body > header { order: -2; }
+    #result { display: none; }
+    body:not([data-step='4'], .previewing)::before { position: absolute; bottom: auto; height: 190px; }
+    body[data-step='4'] #result { display: flex; order: -1; }
+    body.previewing #result { display: flex; }
+    body.previewing main { display: none; }
+    body[data-step='4'] #preview { display: none; }
+}
+
+/* The developer's name, over the same city; the shade keeps the words readable. */
+.credit { background: linear-gradient(#14233b 45%, rgb(20 35 59 / .72) 68%, transparent), url('../images/city.svg') center bottom / 100% auto no-repeat #14233b; }
+
+/* The picture editor fills the screen and nothing in it scrolls, so a drag is always meant. */
+#editor { width: 100dvw; height: 100dvh; max-width: none; max-height: none; }
+#editor[open] { display: flex; }
+#stage canvas { touch-action: none; cursor: grab; }
+#stage canvas:active { cursor: grabbing; }
+#divider { touch-action: none; cursor: ns-resize; }
+body:has(#editor[open]) { overflow: hidden; }
+.over { outline: 3px solid var(--color-press); outline-offset: 2px; }
+
+/* Step buttons: current, finished, still to do. They sit on a dark strip over the sky. */
+[data-go] .dot { @apply grid size-6 flex-none place-items-center rounded-full border-2 border-white/70 text-[14px] leading-none font-semibold text-white; }
+[data-go] .tick { display: none; }
+[data-go].done .dot { @apply border-white bg-white text-done; }
+[data-go].done .tick { display: block; }
+[data-go].done .num { display: none; }
+[data-go][aria-current] { @apply bg-white text-ink; }
+[data-go][aria-current] .dot { @apply border-press bg-press text-white; }
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-panel] { animation: step-in .25s ease-out; }
+    @keyframes step-in { from { opacity: 0; transform: translateX(14px); } }
+}
