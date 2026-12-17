@@ -9,9 +9,12 @@ const PAPER = '#e4e8f3';
 const TITLE = '"League Spartan Variable"';
 const BODY = 'Arimo';
 const BOTTOM = 1817;
-const LEFT = { x: 44, w: 421, y: 728 };
-const RIGHT = { x: 508, w: 839, y: 497 };
-const PHOTO_GAP = 34;
+const LAST_LINE = 1811; // where the last line of text stands, so its tails end at BOTTOM
+// Measured on the media team's format.jpeg: the left column starts at the margin of the masthead lines.
+const LEFT = { x: 102, w: 369, y: 720 };
+const RIGHT = { x: 515, w: 821, y: 487 };
+const RIGHT_TEXT = { x: 524, w: 809 };
+const PHOTO_GAP = 27;
 
 export const loadFonts = () =>
     Promise.all([`800 90px ${TITLE}`, `400 30px ${BODY}`, `700 30px ${BODY}`, '400 30px Jost', '400 30px "Noto Serif"'].map((f) => document.fonts.load(f)));
@@ -34,18 +37,18 @@ export function drawPage(ctx, { number, date, headline, body, articleBy, photoBy
     const layout = layOutArticle(ctx, paragraphs(body));
     ctx.fillStyle = INK;
     if (guides && !layout.left.length) drawArticleGuide(ctx);
-    drawLines(ctx, layout.left, LEFT.x, LEFT.y, LEFT.w, layout.size);
-    const rightTop = BOTTOM - layout.rightHeight;
-    drawLines(ctx, layout.right, RIGHT.x, rightTop, RIGHT.w, layout.rightSize);
-    const frames = drawPhotos(ctx, photos, split, layout.right.length ? rightTop - 22 : BOTTOM);
+    drawLines(ctx, layout.left, LEFT.x, LEFT.y, LEFT.w, layout.size, layout.leading);
+    const rightTop = LAST_LINE - layout.rightHeight;
+    drawLines(ctx, layout.right, RIGHT_TEXT.x, rightTop, RIGHT_TEXT.w, layout.rightSize, layout.rightLeading);
+    const frames = drawPhotos(ctx, photos, split, layout.right.length ? rightTop - 26 : BOTTOM);
 
     dotted(ctx, 1852);
     ctx.fillStyle = INK;
     ctx.font = `700 19px ${BODY}`;
-    ctx.letterSpacing = '4px';
+    ctx.letterSpacing = '5.6px';
     ctx.textAlign = 'left';
-    fitText(ctx, `PHOTO BY: ${photoBy.trim().toUpperCase()}`, 107, 1892, 1200);
-    fitText(ctx, `ARTICLE BY: ${articleBy.trim().toUpperCase()}`, 107, 1918, 1200);
+    fitText(ctx, `PHOTO BY: ${photoBy.trim().toUpperCase()}`, 107, 1893, 1200);
+    fitText(ctx, `ARTICLE BY: ${articleBy.trim().toUpperCase()}`, 107, 1914, 1200);
     ctx.restore();
     return { fits: layout.fits, frames };
 }
@@ -135,63 +138,77 @@ function drawArticleGuide(ctx) {
 }
 
 function drawHeadline(ctx, headline, isGuide) {
-    const box = { x: 37, y: 487, w: 442, h: 218 };
+    const box = { x: 98, y: 487, w: 381, h: 218 };
     ctx.fillStyle = '#222';
     ctx.fillRect(box.x, box.y, box.w, box.h);
     const text = headline.trim().toUpperCase();
     if (!text) return;
 
-    const width = box.w - 28;
+    ctx.save();
+    // The printed headline is a narrow serif: Noto Serif, squeezed sideways like MEDIA above it.
+    const squeeze = 0.84;
+    const width = (box.w - 32) / squeeze;
+    const lineHeight = 1.12;
+    const use = (size) => {
+        ctx.font = `400 ${size}px "Noto Serif"`;
+        ctx.letterSpacing = `${(size * 0.07).toFixed(1)}px`;
+    };
     const set = (size) => {
-        ctx.font = `700 ${size}px ${TITLE}`;
+        use(size);
         const lines = wrap(ctx, text, width);
         const last = ctx.measureText(lines.at(-1).words.join(' ')).width;
-        return { size, lines, fits: lines.length * size * 0.9 <= box.h - 40, lonely: lines.length > 2 && last < width * 0.3 };
+        const broken = lines.flatMap((l) => l.words).length > text.split(/\s+/).length;
+        return { size, lines, fits: !broken && lines.length * size * lineHeight <= box.h - 20, lonely: lines.length > 2 && last < width * 0.3 };
     };
     const options = [];
-    for (let s = 60; s >= 16; s -= 2) options.push(set(s));
+    for (let s = 48; s >= 16; s -= 2) options.push(set(s));
     const largest = options.find((o) => o.fits) ?? options.at(-1);
     // Go a little smaller when that avoids one short word alone on the last line.
     const tidy = options.find((o) => o.fits && !o.lonely && o.size >= largest.size * 0.8);
     const { size, lines } = tidy ?? largest;
-    ctx.font = `700 ${size}px ${TITLE}`;
 
-    const lineHeight = size * 0.9;
-    // Capitals are about 0.7 of the font size tall: centre those, not the full line box.
-    const first = box.y + box.h / 2 - ((lines.length - 1) * lineHeight) / 2 + size * 0.35;
+    use(size);
+    ctx.translate(box.x + box.w / 2, box.y + box.h / 2);
+    ctx.scale(squeeze, 1);
     ctx.fillStyle = isGuide ? '#9aa1b3' : '#fff';
     ctx.textAlign = 'center';
-    lines.forEach((l, i) => ctx.fillText(l.words.join(' '), box.x + box.w / 2, first + i * lineHeight));
+    // Capitals are about 0.71 of the font size tall: centre those, not the full line box.
+    const first = -((lines.length - 1) * size * lineHeight) / 2 + size * 0.357;
+    lines.forEach((l, i) => ctx.fillText(l.words.join(' '), 0, first + i * size * lineHeight));
+    ctx.restore();
 }
 
 /**
- * Finds the largest readable text. When the left column is not enough, the last one or two
- * paragraphs go under the photos, as in the printed issues.
+ * Fills the left column down to its last line, as in the printed format. Every text size, with no,
+ * one or two last paragraphs under the photos, needs its own line spacing to end exactly there;
+ * the one closest to the printed size and spacing wins.
  */
 function layOutArticle(ctx, paras) {
-    const attempts = [];
-    const range = (from, to, moved) => {
-        for (let size = from; size >= to; size--) attempts.push([size, moved]);
-    };
-    range(29, 25, 0);
-    range(29, 24, 1);
-    range(29, 24, 2);
-    for (let size = 23; size >= 18; size--) attempts.push([size, 0], [size, 1], [size, 2]);
-
-    const measure = ([size, moved]) => {
-        const keep = Math.max(paras.length - moved, 1);
-        const rightSize = moved ? Math.min(size + 4, 30) : size;
-        const left = setParagraphs(ctx, paras.slice(0, keep), size, LEFT.w);
-        const right = setParagraphs(ctx, paras.slice(keep), rightSize, RIGHT.w);
-        const rightHeight = right.length * rightSize * 1.38;
-        const fits = LEFT.y + left.length * size * 1.38 <= BOTTOM + 6 && rightHeight <= 420;
-        return { size, rightSize, left, right, rightHeight, fits };
-    };
-    for (const attempt of attempts) {
-        const result = measure(attempt);
-        if (result.fits) return result;
+    const PRINTED = { size: 22, leading: 1.95 };
+    const [tightest, loosest] = [1.36, 2.15];
+    const options = [];
+    for (let size = 30; size >= 17; size--) {
+        for (const moved of [0, 1, 2]) {
+            if (moved && moved >= paras.length) continue;
+            const left = setParagraphs(ctx, paras.slice(0, paras.length - moved), size, LEFT.w);
+            const rightSize = Math.min(size + 6, 28);
+            const right = setParagraphs(ctx, paras.slice(paras.length - moved), rightSize, RIGHT_TEXT.w);
+            const needed = left.length > 1 ? (LAST_LINE - LEFT.y - size) / ((left.length - 1) * size) : Infinity;
+            const leading = Math.min(Math.max(needed, tightest), loosest);
+            const rightLeading = Math.min(leading, PRINTED.leading);
+            const rightHeight = right.length ? rightSize + (right.length - 1) * rightSize * rightLeading : 0;
+            const fits = needed >= tightest && rightHeight <= 420;
+            const empty = LAST_LINE - LEFT.y - size - (left.length - 1) * size * leading;
+            const cost =
+                (fits ? 0 : 1000 + size * 10) +
+                Math.max(empty, 0) / 20 +
+                Math.abs(leading - PRINTED.leading) * 4 +
+                Math.abs(size - PRINTED.size) * (size < PRINTED.size ? 0.6 : 0.35) +
+                moved * 0.2;
+            options.push({ size, rightSize, leading, rightLeading, left, right, rightHeight, fits, cost });
+        }
     }
-    return measure(attempts.at(-1));
+    return options.reduce((best, o) => (o.cost < best.cost ? o : best));
 }
 
 function setParagraphs(ctx, paras, size, width) {
@@ -227,11 +244,11 @@ function breakLongWord(ctx, word, width) {
 }
 
 /** Justified text; the last line of a paragraph keeps normal spaces. */
-function drawLines(ctx, lines, x, y, width, size) {
+function drawLines(ctx, lines, x, y, width, size, leading) {
     ctx.font = `400 ${size}px ${BODY}`;
     ctx.textAlign = 'left';
     lines.forEach(({ words, last }, i) => {
-        const baseline = y + i * size * 1.38 + size;
+        const baseline = y + i * size * leading + size;
         if (last || words.length < 2) {
             ctx.fillText(words.join(' '), x, baseline);
             return;

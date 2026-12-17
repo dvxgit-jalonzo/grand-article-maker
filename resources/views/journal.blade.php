@@ -148,7 +148,9 @@
             <span class="block text-[15px] font-medium text-white/90">Developed by:</span>
             <span class="mt-1.5 block font-title text-[clamp(1.6rem,7.6vw,2.25rem)] leading-none font-extrabold tracking-tight text-[#ffd68a] decoration-2 underline-offset-4 group-hover:underline">Jhun Norman Alonzo</span>
             <span class="mt-1 block text-[17px] font-semibold">Senior Full-stack Engineer</span>
-            <span class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#14233b] px-3 py-1 text-[15px] font-medium ring-1 ring-white/50">jnasystems.online
+            <span class="mt-3 block text-[15px] font-medium text-white/90">RP name:</span>
+            <span class="mt-0.5 block font-title text-[clamp(1.3rem,6vw,1.625rem)] leading-tight font-bold tracking-tight text-[#ffd68a]">CaptainLuffy Cavallero</span>
+            <span class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#14233b] px-3 py-1 text-[15px] font-medium ring-1 ring-white/50">jnasystems.online
                 <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg>
             </span>
         </a>

@@ -45,6 +45,6 @@ test('prompt carries the details', () => assert.match(buildPrompt('Nag meet up s
 
 test('dates use the local day', () => {
     assert.equal(isoDate(new Date(2026, 11, 7, 0, 5)), '2026-12-07');
-    assert.equal(printedDate('2026-12-07'), '7 December 2026');
+    assert.equal(printedDate('2026-12-07'), '07 December 2026');
     assert.equal(printedDate(''), '');
 });

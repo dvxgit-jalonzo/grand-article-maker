@@ -11,10 +11,10 @@ export function isoDate(date = new Date()) {
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-/** 2026-12-17 becomes 17 December 2026, as printed on the page. */
+/** 2026-12-17 becomes 17 December 2026, and the 3rd is 03, as printed on the page. */
 export function printedDate(iso) {
     const [y, m, d] = (iso || '').split('-').map(Number);
-    return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : '';
+    return y && m && d ? `${String(d).padStart(2, '0')} ${MONTHS[m - 1]} ${y}` : '';
 }
 
 export const paragraphs = (body) =>

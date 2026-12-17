@@ -54,7 +54,7 @@ body[data-step='4'] [data-panel='4'] { display: block; }
 }
 
 /* The developer's name, over the same city; the shade keeps the words readable. */
-.credit { background: linear-gradient(#14233b 45%, rgb(20 35 59 / .72) 68%, transparent), url('../images/city.svg') center bottom / 100% auto no-repeat #14233b; }
+.credit { background: linear-gradient(#14233b 55%, rgb(20 35 59 / .72) 76%, transparent), url('../images/city.svg') center bottom / 100% auto no-repeat #14233b; }
 
 /* The picture editor fills the screen and nothing in it scrolls, so a drag is always meant. */
 #editor { width: 100dvw; height: 100dvh; max-width: none; max-height: none; }
