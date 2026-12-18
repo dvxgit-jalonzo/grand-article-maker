@@ -48,6 +48,14 @@
 </header>
 
 <main class="w-full flex-1 rounded-t-3xl bg-white px-4 py-7 sm:px-8 lg:overflow-y-auto lg:py-8">
+    {{-- On a phone the header has no room for My pages, so it sits here, above each step. --}}
+    <div class="-mt-3 mb-5 flex items-center justify-between gap-3 border-b border-line pb-3 sm:hidden">
+        <p class="min-w-0 truncate text-[15px] text-soft">Hi, <span class="font-semibold text-ink">{{ $member->name }}</span></p>
+        <button type="button" data-open-pages class="inline-flex min-h-11 flex-none cursor-pointer items-center gap-1.5 rounded-full bg-desk px-4 font-semibold text-white hover:bg-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-press">
+            <svg class="size-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8v14H6zM3 5v10M17 5v10"/></svg>
+            My pages
+        </button>
+    </div>
     <form class="mx-auto max-w-xl">
         <section data-panel="1">
             <h2 tabindex="-1" class="step-title">Add your pictures</h2>
