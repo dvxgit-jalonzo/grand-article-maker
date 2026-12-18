@@ -1,8 +1,18 @@
 # RP Journal
 
 Makes a one-page RP Grand City newspaper image and its caption from two game screenshots.
-Laravel serves the page; everything else runs in the user's browser. There is no database, no
-login and no AI key: the user copies a prompt to a free AI and pastes the reply back.
+Laravel serves the page; the page itself is made in the user's browser. There is no AI key: the user
+copies a prompt to a free AI and pastes the reply back.
+
+## Sign-in and admin
+
+- Members sign in with their RP name only, exactly as on the whitelist (capital letters count). A sign-in
+  ends at the next 4:00 AM (Manila time), so everyone signs in once a day. Removing a name locks it out at once.
+- `/admin` takes the password in `ADMIN_PASSWORD`. There: the whitelist, and a report of downloads per member
+  (today, this month, this year, or from/to) with the log of each download or share.
+- The browser reports each download before saving the file; the image itself never goes to the server.
+- Data (whitelist, logs, sessions) is SQLite: `database/database.sqlite` here, the `data` volume when published.
+  Tables are made with `docker compose exec app php artisan migrate`; the published copy does that at each start.
 
 ## Run it on this PC
 
@@ -10,7 +20,8 @@ login and no AI key: the user copies a prompt to a free AI and pastes the reply 
 npm install && npm run build        # on the host; again after every CSS or JS change
 docker compose up -d --build
 docker compose exec app composer install
-cp .env.example .env && docker compose exec app php artisan key:generate   # first time only
+cp .env.example .env && docker compose exec app php artisan key:generate   # first time only; set ADMIN_PASSWORD
+docker compose exec app php artisan migrate
 ```
 
 Open http://localhost:8094
@@ -34,8 +45,13 @@ APP_DEBUG=false
 APP_KEY=            # docker compose exec app php artisan key:generate --show
 APP_URL=https://your-domain
 LOG_CHANNEL=stderr
-SESSION_DRIVER=array
+SESSION_DRIVER=database
+SESSION_LIFETIME=1440
+SESSION_SECURE_COOKIE=true
 CACHE_STORE=file
+DB_CONNECTION=sqlite
+DB_DATABASE=/var/www/app/storage/data/rp-journal.sqlite
+ADMIN_PASSWORD=     # long and random
 ```
 
 ```sh

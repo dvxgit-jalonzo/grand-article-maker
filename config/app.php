@@ -65,7 +65,10 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Asia/Manila',
+
+    // The /admin password (ADMIN_PASSWORD in .env). Empty means nobody can sign in to /admin.
+    'admin_password' => env('ADMIN_PASSWORD', ''),
 
     /*
     |--------------------------------------------------------------------------

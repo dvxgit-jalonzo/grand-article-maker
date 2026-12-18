@@ -24,7 +24,9 @@ FROM base AS app
 COPY . .
 COPY --from=vendor /app/vendor vendor
 COPY --from=assets /app/public/build public/build
-RUN php artisan package:discover && php artisan view:cache && chown -R www-data:www-data storage bootstrap/cache
+RUN mkdir -p storage/data && php artisan package:discover && php artisan view:cache && chown -R www-data:www-data storage bootstrap/cache
+# The database (whitelist, logs, sessions) lives in a volume; its tables are made or updated at each start.
+CMD ["sh", "-c", "su -s /bin/sh www-data -c 'php artisan migrate --force' && exec php-fpm"]
 
 FROM nginx:1.31.8-alpine AS web
 COPY docker/nginx/site.conf /etc/nginx/conf.d/default.conf

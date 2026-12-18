@@ -456,8 +456,23 @@ const toPng = async () => {
     return png;
 };
 
+// Tells the server who saved which page, for the admin report. The image itself never leaves the phone.
+// Answers false only when the sign-in has ended (each day at 4:00 AM); a network hiccup does not stop the download.
+async function logDownload(kind) {
+    const response = await fetch('/downloads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+        body: JSON.stringify({ kind, number: $('number').value.trim().slice(0, 12), headline: $('headline').value.trim().slice(0, 90) }),
+    }).catch(() => null);
+    if (response?.status !== 401 && response?.status !== 419) return true;
+    say('Your sign-in has ended. Reload the page and sign in again; your article stays.', true);
+    return false;
+}
+
 async function download() {
-    const url = URL.createObjectURL(await toPng());
+    const png = await toPng();
+    if (!(await logDownload('download'))) return;
+    const url = URL.createObjectURL(png);
     const link = Object.assign(document.createElement('a'), { href: url, download: fileName() });
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
@@ -475,7 +490,10 @@ const shareTest = new File([''], 'page.png', { type: 'image/png' });
 $('share').hidden = !navigator.canShare?.({ files: [shareTest] });
 $('share').addEventListener('click', async () => {
     try {
-        await navigator.share({ files: [new File([await toPng()], fileName(), { type: 'image/png' })] });
+        const file = new File([await toPng()], fileName(), { type: 'image/png' });
+        // Not awaited: Safari allows the share sheet only right after the tap.
+        logDownload('share');
+        await navigator.share({ files: [file] });
     } catch (error) {
         if (error.name !== 'AbortError') say('Sharing did not work here. Use Download image.', true);
     }

@@ -2,11 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Models\Member;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class JournalPageTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $member = Member::create(['name' => 'Test Reporter']);
+        $this->withSession(['member_id' => $member->id, 'member_since' => now()->timestamp]);
+    }
+
     public function test_the_journal_page_opens(): void
     {
         $this->withoutVite();

@@ -6,6 +6,7 @@
     <title>RP Journal</title>
     <meta name="description" content="Turn two game screenshots into a finished newspaper page with its caption.">
     <meta name="theme-color" content="#14304f">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/icons/icon-192.png">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -156,7 +157,11 @@
             <p id="caption" class="mt-3 max-h-80 overflow-y-auto rounded-2xl bg-mist p-4 wrap-anywhere whitespace-pre-wrap"></p>
         </section>
     </form>
-    <footer class="mx-auto mt-10 max-w-xl">
+    <div class="mx-auto mt-10 flex max-w-xl flex-wrap items-center justify-between gap-x-3 border-t border-line pt-4 text-soft">
+        <p>Signed in as <span id="member-name" class="font-semibold text-ink">{{ $member->name }}</span></p>
+        <form method="post" action="{{ route('logout') }}">@csrf<button class="btn-text -mr-2">Log out</button></form>
+    </div>
+    <footer class="mx-auto mt-6 max-w-xl">
         <a href="https://jnasystems.online/" target="_blank" rel="noopener" class="credit group block overflow-hidden rounded-2xl px-5 pt-5 pb-12 text-white transition-shadow hover:shadow-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-press sm:px-6">
             <span class="block text-[15px] font-medium text-white/90">Developed by:</span>
             <span class="mt-1.5 block font-title text-[clamp(1.6rem,7.6vw,2.25rem)] leading-none font-extrabold tracking-tight text-[#ffd68a] decoration-2 underline-offset-4 group-hover:underline">Jhun Norman Alonzo</span>
