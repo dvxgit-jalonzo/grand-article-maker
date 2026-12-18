@@ -10,8 +10,12 @@ copies a prompt to a free AI and pastes the reply back.
   ends at the next 4:00 AM (Manila time), so everyone signs in once a day. Removing a name locks it out at once.
 - `/admin` takes the password in `ADMIN_PASSWORD`. There: the whitelist, and a report of downloads per member
   (today, this month, this year, or from/to) with the log of each download or share.
-- The browser reports each download before saving the file; the image itself never goes to the server.
-- Data (whitelist, logs, sessions) is SQLite: `database/database.sqlite` here, the `data` volume when published.
+- The browser reports each download before saving the file.
+- **My pages:** each downloaded or shared page (PNG, a small JPEG thumbnail and the caption) is uploaded and kept
+  under the RP name, so it shows on any device that name signs in on. The last 40 per name stay; the same article
+  saved again replaces its copy. A name taken off the list and put back finds its pages again.
+- Data (whitelist, logs, sessions, pages) is SQLite plus files: `database/database.sqlite` and
+  `storage/app/private/pages` here, the `data` volume when published (`PAGES_ROOT`).
   Tables are made with `docker compose exec app php artisan migrate`; the published copy does that at each start.
 
 ## Run it on this PC
@@ -52,6 +56,7 @@ CACHE_STORE=file
 DB_CONNECTION=sqlite
 DB_DATABASE=/var/www/app/storage/data/rp-journal.sqlite
 ADMIN_PASSWORD=     # long and random
+PAGES_ROOT=/var/www/app/storage/data/pages
 ```
 
 ```sh
@@ -94,4 +99,5 @@ The folder is not in git, and without songs the player stays hidden.
 - `resources/js/page.js`: the newspaper template, drawn on a canvas
 - `resources/js/text.js`: the AI prompt, reading the reply, the caption
 - `resources/js/draft.js`: keeps the unfinished article in the browser
+- `resources/js/pages.js`: My pages (upload, list, delete)
 - `resources/views/journal.blade.php`: the page itself

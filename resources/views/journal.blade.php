@@ -39,6 +39,10 @@
                 <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 3.5v13l9-6.5zM14 3.5h2.5v13H14z"/></svg>
             </button>
         </div>
+        <button type="button" id="open-pages" data-open-pages aria-label="My pages" title="My pages" class="max-sm:hidden inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/60 bg-[#14233b]/60 px-3.5 font-semibold text-white hover:bg-[#14233b] focus-visible:outline-3 focus-visible:outline-white sm:px-4">
+            <svg class="size-5 flex-none" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8v14H6zM3 5v10M17 5v10"/></svg>
+            <span class="whitespace-nowrap max-sm:sr-only lg:max-2xl:sr-only">My pages</span>
+        </button>
         <button type="button" id="new" class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-white/60 bg-[#14233b]/60 px-4 font-semibold text-white hover:bg-[#14233b] focus-visible:outline-3 focus-visible:outline-white" aria-label="New article">New<span class="whitespace-pre max-sm:hidden"> article</span></button>
     </div>
 </header>
@@ -150,6 +154,10 @@
                 <ul id="missing-list" class="mt-1"></ul>
             </div>
             <button type="button" id="share" hidden class="btn-line mt-5 w-full">Share image</button>
+            <button type="button" data-open-pages class="btn-line mt-3 w-full">
+                <svg class="size-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8v14H6zM3 5v10M17 5v10"/></svg>
+                My pages
+            </button>
             <div class="mt-8 flex items-center justify-between gap-3">
                 <h3 class="text-lg font-semibold">Caption</h3>
                 <button type="button" id="copy-caption" class="btn-line">Copy caption</button>
@@ -159,7 +167,10 @@
     </form>
     <div class="mx-auto mt-10 flex max-w-xl flex-wrap items-center justify-between gap-x-3 border-t border-line pt-4 text-soft">
         <p>Signed in as <span id="member-name" class="font-semibold text-ink">{{ $member->name }}</span></p>
-        <form method="post" action="{{ route('logout') }}">@csrf<button class="btn-text -mr-2">Log out</button></form>
+        <div class="flex">
+            <button type="button" data-open-pages class="btn-text">My pages</button>
+            <form method="post" action="{{ route('logout') }}">@csrf<button class="btn-text -mr-2">Log out</button></form>
+        </div>
     </div>
     <footer class="mx-auto mt-6 max-w-xl">
         <a href="https://jnasystems.online/" target="_blank" rel="noopener" class="credit group block overflow-hidden rounded-2xl px-5 pt-5 pb-12 text-white transition-shadow hover:shadow-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-press sm:px-6">
@@ -222,6 +233,44 @@
         <button type="button" id="auto-fit" class="btn flex-none border border-white/60 text-white hover:bg-white/10 focus-visible:outline-white">Auto fit</button>
     </div>
 </dialog>
+
+<dialog id="pages" aria-labelledby="pages-title" class="m-0 h-dvh max-h-none w-dvw max-w-none flex-col bg-mist p-0 text-ink backdrop:bg-black/60 lg:m-auto lg:h-[min(88dvh,60rem)] lg:w-[min(92vw,72rem)] lg:rounded-3xl">
+    <div class="flex items-center justify-between gap-3 bg-desk px-4 pt-[max(.5rem,env(safe-area-inset-top))] pb-2 text-white sm:px-6 lg:py-3">
+        <div>
+            <h2 id="pages-title" tabindex="-1" class="font-title text-2xl leading-none font-bold outline-none">My pages</h2>
+            <p class="mt-1 text-[15px] text-white/75">On any phone or computer you sign in on. Your last 40 pages stay.</p>
+        </div>
+        <button type="button" id="pages-close" class="btn flex-none bg-white text-ink hover:bg-paper focus-visible:outline-white">Close</button>
+    </div>
+    <p id="pages-status" role="status" class="hidden bg-ink px-4 py-2 text-center font-medium text-white sm:px-6"></p>
+    <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        <p id="pages-loading" hidden class="py-16 text-center text-soft">Loading your pages…</p>
+        <div id="pages-empty" hidden class="mx-auto max-w-sm py-16 text-center">
+            <svg class="mx-auto size-14 text-soft" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8v14H6zM3 5v10M17 5v10"/></svg>
+            <p class="mt-3 text-lg font-semibold">No pages yet</p>
+            <p class="mt-1 text-soft">Each page you download or share shows up here, so you can save it again later.</p>
+        </div>
+        <ul id="pages-list" class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"></ul>
+    </div>
+</dialog>
+
+<template id="page-card">
+    <li class="flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-line">
+        <button type="button" data-act="download" class="block cursor-pointer bg-paper focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-press">
+            <img alt="" class="block aspect-[1414/2000] w-full object-cover">
+        </button>
+        <div class="flex flex-1 flex-col p-3">
+            <p class="text-[13px] font-semibold tracking-wide text-soft uppercase"><span data-f="number"></span><span data-f="when"></span></p>
+            <p data-f="headline" class="mt-0.5 line-clamp-3 font-title text-[17px] leading-tight font-bold uppercase"></p>
+            <div class="mt-auto grid grid-cols-2 gap-1.5 pt-3">
+                <button type="button" data-act="download" class="btn col-span-2 min-h-10! bg-press px-2! text-[15px]! text-white hover:bg-press-deep">Download</button>
+                <button type="button" data-act="share" class="btn min-h-10! border border-line px-2! text-[15px]! hover:bg-mist">Share</button>
+                <button type="button" data-act="caption" class="btn min-h-10! border border-line px-2! text-[15px]! hover:bg-mist">Caption</button>
+                <button type="button" data-act="delete" class="btn col-span-2 min-h-10! px-2! text-[15px]! font-medium! text-soft hover:bg-press/10 hover:text-press">Delete</button>
+            </div>
+        </div>
+    </li>
+</template>
 
 <dialog id="confirm-new" class="m-auto w-[min(92vw,26rem)] rounded-2xl p-6 text-ink backdrop:bg-black/60">
     <form method="dialog">

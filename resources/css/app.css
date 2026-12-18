@@ -58,7 +58,8 @@ body[data-step='4'] [data-panel='4'] { display: block; }
 
 /* The picture editor fills the screen and nothing in it scrolls, so a drag is always meant. */
 #editor { width: 100dvw; height: 100dvh; max-width: none; max-height: none; }
-#editor[open] { display: flex; }
+#editor[open], #pages[open] { display: flex; }
+body:has(#pages[open]) { overflow: hidden; }
 #stage canvas { touch-action: none; cursor: grab; }
 #stage canvas:active { cursor: grabbing; }
 #divider { touch-action: none; cursor: ns-resize; }

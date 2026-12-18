@@ -30,6 +30,14 @@ return [
 
     'disks' => [
 
+        // Members' saved pages ("My pages"). Published: inside the data volume.
+        'pages' => [
+            'driver' => 'local',
+            'root' => env('PAGES_ROOT', storage_path('app/private/pages')),
+            'throw' => true,
+            'report' => false,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

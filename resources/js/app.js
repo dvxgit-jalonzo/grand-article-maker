@@ -8,6 +8,7 @@ import '@fontsource/noto-serif/400.css';
 import './music';
 import { drawCover, drawPage, HEIGHT, loadFonts, WIDTH } from './page';
 import { loadPhoto, loadText, savePhoto, saveText } from './draft';
+import { addPage, deletePage, listPages, thumbnail } from './pages';
 import { bestSplit, clampSplit, moveView } from './view';
 import { buildCaption, buildPrompt, isoDate, parseReply } from './text';
 
@@ -448,15 +449,30 @@ $('same-name').addEventListener('click', () => {
 
 const fileName = () => `rp-journal-${$('number').value.trim().replace(/[^\w-]+/g, '-') || $('date').value || 'page'}.png`;
 
-const toPng = async () => {
+const toPng = async ({ withThumb = false } = {}) => {
     render({ guides: false });
-    // toBlob copies the drawing at once, so the guides can come back right after.
+    // toBlob and the thumbnail copy the drawing at once, so the guides can come back right after.
     const png = new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No image'))), 'image/png'));
+    const thumb = withThumb && thumbnail(canvas);
     render();
-    return png;
+    return withThumb ? { png: await png, thumb: await thumb } : png;
 };
 
-// Tells the server who saved which page, for the admin report. The image itself never leaves the phone.
+// Keeps a copy in "My pages" on the server. A failed upload must not stop the download, so it is only told.
+function remember({ png, thumb }) {
+    const a = article();
+    addPage({
+        png,
+        thumb,
+        number: a.number.trim(),
+        date: a.date,
+        headline: a.headline.trim().toUpperCase(),
+        caption: buildCaption(a),
+        file_name: fileName(),
+    }).catch(() => say('Saved to your downloads, but not to My pages. Check the internet.', true));
+}
+
+// Tells the server who saved which page, for the admin report.
 // Answers false only when the sign-in has ended (each day at 4:00 AM); a network hiccup does not stop the download.
 async function logDownload(kind) {
     const response = await fetch('/downloads', {
@@ -469,14 +485,18 @@ async function logDownload(kind) {
     return false;
 }
 
-async function download() {
-    const png = await toPng();
-    if (!(await logDownload('download'))) return;
-    const url = URL.createObjectURL(png);
-    const link = Object.assign(document.createElement('a'), { href: url, download: fileName() });
-    link.click();
+function saveFile(blob, name) {
+    const url = URL.createObjectURL(blob);
+    Object.assign(document.createElement('a'), { href: url, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    say('Image saved to your downloads.');
+}
+
+async function download() {
+    const images = await toPng({ withThumb: true });
+    if (!(await logDownload('download'))) return;
+    saveFile(images.png, fileName());
+    remember(images);
+    say('Image saved to your downloads and to My pages.');
 }
 
 $('download').addEventListener('click', () => download().catch(() => say('The image could not be made. Try smaller pictures.', true)));
@@ -490,10 +510,11 @@ const shareTest = new File([''], 'page.png', { type: 'image/png' });
 $('share').hidden = !navigator.canShare?.({ files: [shareTest] });
 $('share').addEventListener('click', async () => {
     try {
-        const file = new File([await toPng()], fileName(), { type: 'image/png' });
+        const images = await toPng({ withThumb: true });
         // Not awaited: Safari allows the share sheet only right after the tap.
         logDownload('share');
-        await navigator.share({ files: [file] });
+        remember(images);
+        await navigator.share({ files: [new File([images.png], fileName(), { type: 'image/png' })] });
     } catch (error) {
         if (error.name !== 'AbortError') say('Sharing did not work here. Use Download image.', true);
     }
@@ -521,6 +542,118 @@ function say(text, isError = false) {
     clearTimeout(hideMessage);
     hideMessage = setTimeout(() => box.classList.add('opacity-0'), 5000);
 }
+
+// ---- My pages ----
+
+const pagesBox = $('pages');
+let shownPages = [];
+let pagesStatusTimer;
+
+function pagesSay(text) {
+    const box = $('pages-status');
+    box.textContent = text;
+    box.classList.remove('hidden');
+    clearTimeout(pagesStatusTimer);
+    pagesStatusTimer = setTimeout(() => box.classList.add('hidden'), 4000);
+}
+
+const savedWhen = (time) => new Date(time).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+async function showPages() {
+    $('pages-empty').hidden = true;
+    $('pages-loading').hidden = $('pages-list').children.length > 0;
+    try {
+        shownPages = await listPages();
+    } catch {
+        shownPages = null;
+    }
+    $('pages-loading').hidden = true;
+    if (!shownPages) {
+        $('pages-list').replaceChildren();
+        return pagesSay('My pages could not load. Check the internet, or reload and sign in.');
+    }
+    $('pages-list').replaceChildren(...shownPages.map((page) => {
+        const card = $('page-card').content.firstElementChild.cloneNode(true);
+        card.dataset.id = page.id;
+        card.querySelector('img').src = page.thumb;
+        card.querySelector('img').alt = `Page ${page.number}: ${page.headline}`;
+        card.querySelector('[data-f=number]').textContent = page.number ? `No. ${page.number} · ` : '';
+        card.querySelector('[data-f=when]').textContent = savedWhen(page.savedAt);
+        card.querySelector('[data-f=headline]').textContent = page.headline || 'No headline';
+        card.querySelector('[data-act=share]').hidden = $('share').hidden;
+        if ($('share').hidden) card.querySelector('[data-act=caption]').classList.add('col-span-2');
+        return card;
+    }));
+    $('pages-empty').hidden = shownPages.length > 0;
+}
+
+// Open first, then load, so the tap answers at once.
+for (const button of document.querySelectorAll('[data-open-pages]')) {
+    button.addEventListener('click', () => {
+        pagesBox.showModal();
+        $('pages-title').focus();
+        showPages();
+    });
+}
+$('pages-close').addEventListener('click', () => pagesBox.close());
+pagesBox.addEventListener('click', (e) => e.target === pagesBox && pagesBox.close());
+
+$('pages-list').addEventListener('click', async (e) => {
+    const button = e.target.closest('[data-act]');
+    const card = e.target.closest('[data-id]');
+    if (!button || !card) return;
+    const page = shownPages.find((p) => String(p.id) === card.dataset.id);
+    const act = button.dataset.act;
+    if (act === 'download') {
+        // The server sends it as a download with its file name.
+        Object.assign(document.createElement('a'), { href: page.image, download: page.fileName }).click();
+        pagesSay('Saving the image to your downloads.');
+    } else if (act === 'share') {
+        try {
+            const blob = await (await fetch(page.image)).blob();
+            await navigator.share({ files: [new File([blob], page.fileName, { type: 'image/png' })] });
+        } catch (error) {
+            if (error.name !== 'AbortError') pagesSay('Sharing did not work here. Use Download.');
+        }
+    } else if (act === 'caption') {
+        const area = Object.assign(document.createElement('textarea'), { value: page.caption });
+        pagesBox.append(area);
+        area.select();
+        const copied = document.execCommand('copy') || (await navigator.clipboard?.writeText(page.caption).then(() => true, () => false));
+        area.remove();
+        pagesSay(copied ? 'Caption copied.' : 'Copying is blocked in this browser.');
+    } else if (act === 'delete') {
+        // A second tap confirms, right where the finger already is.
+        if (button.dataset.sure !== 'yes') {
+            button.dataset.sure = 'yes';
+            button.textContent = 'Tap again to delete';
+            button.classList.add('bg-press/10', 'text-press!');
+            setTimeout(() => {
+                if (!button.isConnected) return;
+                delete button.dataset.sure;
+                button.textContent = 'Delete';
+                button.classList.remove('bg-press/10', 'text-press!');
+            }, 4000);
+            return;
+        }
+        if (button.disabled) return;
+        button.disabled = true;
+        button.textContent = 'Deleting…';
+        try {
+            await deletePage(page.id).catch((error) => {
+                if (error.message !== 'HTTP 404') throw error; // already gone
+            });
+            card.remove();
+            shownPages = shownPages.filter((p) => p !== page);
+            $('pages-empty').hidden = shownPages.length > 0;
+            pagesSay('Page deleted.');
+        } catch {
+            button.disabled = false;
+            button.textContent = 'Delete';
+            pagesSay('Could not delete. Check the internet.');
+        }
+    }
+});
 
 // ---- New article and start-up ----
 
